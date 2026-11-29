@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>لوحة متابعة المسابقة الأسبوعية</title>
     <!-- Tailwind CSS -->
-    
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- html2canvas لتصدير الداشبورد والجداول كصورة -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -259,17 +258,28 @@
         let globalData = [];
         let currentSortMode = 'default';
 
+        function normalizeArabicText(str) {
+            if (!str) return "";
+            return String(str)
+                .trim()
+                .replace(/\s+/g, ' ')
+                .replace(/[أإآ]/g, 'ا')
+                .replace(/ى/g, 'ي')
+                .replace(/ة/g, 'ه');
+        }
+
         function cleanName(nameStr) {
             if (!nameStr) return "";
             let cleaned = String(nameStr).trim().replace(/\s+/g, ' ');
             const isEnglish = /^[A-Za-z\s]+$/.test(cleaned);
             if (isEnglish) {
                 return cleaned.toLowerCase().split(' ')
+                    .filter(Boolean)
                     .map(word => word.charAt(0).toUpperCase() + word.slice(1))
                     .join(' ');
             }
-            cleaned = cleaned.replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
-            let parts = cleaned.split(' ');
+            cleaned = normalizeArabicText(cleaned);
+            let parts = cleaned.split(' ').filter(Boolean);
             if (parts.length >= 3) {
                 cleaned = `${parts[0]} ${parts[1]} ${parts[2]}`;
             }
@@ -278,18 +288,40 @@
 
         function cleanText(text) {
             if (!text) return "";
-            return String(text).trim().replace(/\s+/g, ' ').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
+            return normalizeArabicText(text);
         }
 
-        // إهمال التكرار الذي لا يساوي 1 لنفس (الشهر + الأسبوع + الاسم + المرحلة + الكنيسة)
+        // استخراج آخر 5 أرقام فقط من رقم التليفون بعد إزالة أي رموز أو مسافات أو حروف عربية/إنجليزية
+        function getLast5Digits(phone) {
+            if (!phone) return "";
+            const arabicIndicMap = {
+                '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
+                '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9'
+            };
+            const converted = String(phone).replace(/[٠-٩]/g, d => arabicIndicMap[d]);
+            const digitsOnly = converted.replace(/\D/g, '');
+            if (digitsOnly.length < 5) return "";
+            return digitsOnly.slice(-5);
+        }
+
+        // مفتاح التجميع: الاسم الثلاثي + الكنيسة + المرحلة + آخر 5 أرقام للتليفون (إن وُجدت)
+        function getPersonChurchKey(item) {
+            const normName = normalizeArabicText(item.name).toLowerCase();
+            const normChurch = normalizeArabicText(item.church).toLowerCase();
+            const normTeam = normalizeArabicText(item.team).toLowerCase();
+            const last5 = getLast5Digits(item.phone);
+            return last5
+                ? `${normName}__${normChurch}__${normTeam}__${last5}`
+                : `${normName}__${normChurch}__${normTeam}`;
+        }
+
         function filterValidRepeats(rows) {
             const seenUniqueKeys = new Set();
             return rows.filter(item => {
-                // إذا كان عمود التكرار موجوداً ورقماً
-                if (!isNaN(item.repeatCount)) {
-                    if (item.repeatCount !== 1) return false;
+                if (!isNaN(item.repeatCount) && item.repeatCount !== 1) {
+                    return false;
                 }
-                const compositeKey = `${item.month}_${item.week}_${item.name}_${item.team}_${item.church}`;
+                const compositeKey = `${item.month}__${item.week}__${getPersonChurchKey(item)}`;
                 if (seenUniqueKeys.has(compositeKey)) {
                     return false;
                 }
@@ -338,7 +370,7 @@
         function calculateTopWinners() {
             const groups = {};
             globalData.forEach(item => {
-                const key = `${item.month}_${item.week}_${item.team}`;
+                const key = `${item.month}__${item.week}__${normalizeArabicText(item.team).toLowerCase()}`;
                 if (!groups[key]) groups[key] = [];
                 groups[key].push(item);
             });
@@ -403,24 +435,24 @@
 
             const churchesMap = {};
             filtered.forEach(d => {
-                const churchName = d.church;
-                if (!churchesMap[churchName]) {
-                    churchesMap[churchName] = {
-                        name: churchName,
+                const churchKey = normalizeArabicText(d.church).toLowerCase();
+                if (!churchesMap[churchKey]) {
+                    churchesMap[churchKey] = {
+                        name: d.church,
                         teams: new Set(),
                         participants: 0,
                         winners: 0
                     };
                 }
-                churchesMap[churchName].teams.add(d.team);
-                churchesMap[churchName].participants++;
+                churchesMap[churchKey].teams.add(normalizeArabicText(d.team).toLowerCase());
+                churchesMap[churchKey].participants++;
                 if (d.isWinner === "فائز") {
-                    churchesMap[churchName].winners++;
+                    churchesMap[churchKey].winners++;
                 }
             });
 
             const uniqueChurchesCount = Object.keys(churchesMap).length;
-            const uniqueTeamsCount = new Set(filtered.map(d => d.team)).size;
+            const uniqueTeamsCount = new Set(filtered.map(d => normalizeArabicText(d.team).toLowerCase()).filter(Boolean)).size;
             const totalWinnersCount = filtered.filter(d => d.isWinner === "فائز").length;
 
             document.getElementById('stat-churches-count').innerText = uniqueChurchesCount;
@@ -516,12 +548,15 @@
 
             const usersMap = {};
             filtered.forEach(d => {
-                const key = `${d.name}_${d.phone}`;
+                const key = getPersonChurchKey(d);
                 if (!usersMap[key]) {
                     usersMap[key] = { name: d.name, church: d.church, team: d.team, weeks: {}, totalWins: 0 };
                 }
-                usersMap[key].weeks[String(d.week)] = d;
-                if (d.isWinner === "فائز") usersMap[key].totalWins++;
+                const weekNum = String(d.week);
+                if (!usersMap[key].weeks[weekNum]) {
+                    usersMap[key].weeks[weekNum] = d;
+                    if (d.isWinner === "فائز") usersMap[key].totalWins++;
+                }
             });
 
             const sortedUsers = Object.values(usersMap).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
@@ -552,14 +587,22 @@
         function renderScreen4() {
             const usersMap = {};
             globalData.forEach(d => {
-                const key = `${d.name}_${d.phone}`;
+                const key = getPersonChurchKey(d);
                 if (!usersMap[key]) {
-                    usersMap[key] = { name: d.name, church: d.church, team: d.team, totalWins: 0 };
+                    usersMap[key] = { name: d.name, church: d.church, team: d.team, weeks: {} };
                 }
-                if (d.isWinner === "فائز") usersMap[key].totalWins++;
+                const weekNum = String(d.week);
+                if (!usersMap[key].weeks[weekNum]) {
+                    usersMap[key].weeks[weekNum] = d;
+                }
             });
 
-            const winners = Object.values(usersMap).filter(u => u.totalWins >= 3);
+            const winners = Object.values(usersMap)
+                .map(u => {
+                    const totalWins = Object.values(u.weeks).filter(w => w.isWinner === "فائز").length;
+                    return { ...u, totalWins };
+                })
+                .filter(u => u.totalWins >= 3);
 
             const teamsMap = {};
             winners.forEach(w => {
