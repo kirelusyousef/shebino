@@ -143,7 +143,7 @@
                     <table class="w-full text-right border-collapse min-w-[650px]">
                         <thead>
                             <tr class="bg-slate-100/70 text-slate-600 text-xs md:text-sm">
-                                <th class="p-3.5">الاسم</th>
+                                <th class="p-3.5">الاسم النظيف</th>
                                 <th class="p-3.5">الكنيسة</th>
                                 <th class="p-3.5">المرحلة / الفريق</th>
                                 <th class="p-3.5">التاريخ والوقت</th>
@@ -187,7 +187,7 @@
                     <table class="w-full text-right border-collapse text-xs md:text-sm min-w-[700px]">
                         <thead>
                             <tr class="bg-slate-100/70 text-slate-600">
-                                <th class="p-3">الاسم</th>
+                                <th class="p-3">الاسم النظيف</th>
                                 <th class="p-3">الكنيسة</th>
                                 <th class="p-3 text-center">أسبوع 1</th>
                                 <th class="p-3 text-center">أسبوع 2</th>
@@ -268,6 +268,7 @@
                 .replace(/ة/g, 'ه');
         }
 
+        // دالة إنتاج الاسم النظيف: توحيد الإنجليزي (أول حرف كابتال) والعربي + أول 3 مقاطع للاسم الثلاثي
         function cleanName(nameStr) {
             if (!nameStr) return "";
             let cleaned = String(nameStr).trim().replace(/\s+/g, ' ');
@@ -291,7 +292,6 @@
             return normalizeArabicText(text);
         }
 
-        // استخراج آخر 5 أرقام فقط من رقم التليفون بعد إزالة أي رموز أو مسافات أو حروف عربية/إنجليزية
         function getLast5Digits(phone) {
             if (!phone) return "";
             const arabicIndicMap = {
@@ -304,15 +304,15 @@
             return digitsOnly.slice(-5);
         }
 
-        // مفتاح التجميع: الاسم الثلاثي + الكنيسة + المرحلة + آخر 5 أرقام للتليفون (إن وُجدت)
+        // مفتاح التجميع المعتمد على الاسم النظيف + الكنيسة + المرحلة + آخر 5 أرقام للتليفون
         function getPersonChurchKey(item) {
-            const normName = normalizeArabicText(item.name).toLowerCase();
+            const cleanPersonName = normalizeArabicText(item.cleanName || cleanName(item.name)).toLowerCase();
             const normChurch = normalizeArabicText(item.church).toLowerCase();
             const normTeam = normalizeArabicText(item.team).toLowerCase();
             const last5 = getLast5Digits(item.phone);
             return last5
-                ? `${normName}__${normChurch}__${normTeam}__${last5}`
-                : `${normName}__${normChurch}__${normTeam}`;
+                ? `${cleanPersonName}__${normChurch}__${normTeam}__${last5}`
+                : `${cleanPersonName}__${normChurch}__${normTeam}`;
         }
 
         function filterValidRepeats(rows) {
@@ -338,16 +338,20 @@
                 const response = await fetch(API_URL);
                 const rawData = await response.json();
                 
-                const cleanedRows = rawData.map(item => ({
-                    ...item,
-                    name: cleanName(item.name),
-                    church: cleanText(item.church),
-                    team: cleanText(item.team),
-                    month: cleanText(item.month),
-                    week: cleanText(item.week),
-                    score: Number(item.score) || 0,
-                    repeatCount: Number(item.repeatCount)
-                }));
+                const cleanedRows = rawData.map(item => {
+                    const normalizedName = cleanName(item.name);
+                    return {
+                        ...item,
+                        cleanName: normalizedName,
+                        name: normalizedName,
+                        church: cleanText(item.church),
+                        team: cleanText(item.team),
+                        month: cleanText(item.month),
+                        week: cleanText(item.week),
+                        score: Number(item.score) || 0,
+                        repeatCount: Number(item.repeatCount)
+                    };
+                });
 
                 globalData = filterValidRepeats(cleanedRows);
                 
@@ -524,7 +528,7 @@
                 const scoreDisplay = d.rawScore ? `${d.score} <span class="text-slate-400 text-xs font-normal">(${d.rawScore})</span>` : d.score;
                 return `
                     <tr class="hover:bg-slate-50">
-                        <td class="p-3.5 font-semibold text-slate-800">${d.name}</td>
+                        <td class="p-3.5 font-semibold text-slate-800">${d.cleanName}</td>
                         <td class="p-3.5 text-slate-600">${d.church}</td>
                         <td class="p-3.5 text-slate-600">${d.team}</td>
                         <td class="p-3.5 text-slate-400 text-xs">${d.date} <br class="sm:hidden"/> ${d.time}</td>
@@ -550,7 +554,7 @@
             filtered.forEach(d => {
                 const key = getPersonChurchKey(d);
                 if (!usersMap[key]) {
-                    usersMap[key] = { name: d.name, church: d.church, team: d.team, weeks: {}, totalWins: 0 };
+                    usersMap[key] = { name: d.cleanName, church: d.church, team: d.team, weeks: {}, totalWins: 0 };
                 }
                 const weekNum = String(d.week);
                 if (!usersMap[key].weeks[weekNum]) {
@@ -589,7 +593,7 @@
             globalData.forEach(d => {
                 const key = getPersonChurchKey(d);
                 if (!usersMap[key]) {
-                    usersMap[key] = { name: d.name, church: d.church, team: d.team, weeks: {} };
+                    usersMap[key] = { name: d.cleanName, church: d.church, team: d.team, weeks: {} };
                 }
                 const weekNum = String(d.week);
                 if (!usersMap[key].weeks[weekNum]) {
@@ -617,7 +621,7 @@
                     <table class="w-full text-right border-collapse text-xs md:text-sm bg-white rounded-lg overflow-hidden shadow-sm">
                         <thead>
                             <tr class="bg-blue-600 text-white">
-                                <th class="p-2">الاسم</th>
+                                <th class="p-2">الاسم النظيف</th>
                                 <th class="p-2">الكنيسة</th>
                                 <th class="p-2 text-center">مرات الفوز</th>
                             </tr>
