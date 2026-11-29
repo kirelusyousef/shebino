@@ -24,36 +24,43 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans min-h-screen pb-24 md:pb-10">
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen pb-24 md:pb-8">
 
     <!-- الهيدر الرئيسي -->
     <header class="bg-white shadow-sm border-b sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center gap-2">
-            <h1 class="text-lg md:text-2xl font-bold text-slate-900 flex items-center gap-2 truncate">
+            <h1 id="brand-title-trigger" class="text-lg md:text-2xl font-bold text-slate-900 flex items-center gap-2 truncate select-none cursor-pointer" title="اضغط مطولاً لفتح لوحة التحكم">
                 <span>🏆</span> <span class="truncate">مسابقة الكنيسة</span>
             </h1>
-            <button id="refresh-btn" onclick="fetchData()" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white px-4 py-2 rounded-xl font-medium transition shadow flex items-center gap-1.5 text-xs md:text-sm whitespace-nowrap">
-                <span>تحديث</span> 🔄
-            </button>
+            <div class="flex items-center gap-2">
+                <span id="rules-badge" class="hidden sm:inline-flex items-center gap-1 bg-slate-100 text-slate-600 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200">
+                    <span>الحد: <strong id="badge-min-score">15</strong></span>
+                    <span>•</span>
+                    <span>الأقصى: <strong id="badge-max-winners">20</strong></span>
+                </span>
+                <button id="refresh-btn" onclick="fetchData()" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white px-4 py-2 rounded-xl font-medium transition shadow flex items-center gap-1.5 text-xs md:text-sm whitespace-nowrap">
+                    <span>تحديث</span> 🔄
+                </button>
+            </div>
         </div>
         
-        <!-- التبويب العلوي للديسك توب -->
+        <!-- التبويب العلوي للديسك توب (بدون إظهار صفحة التحكم المخفية) -->
         <div class="hidden md:flex max-w-7xl mx-auto px-4 gap-2 overflow-x-auto border-t">
             <button onclick="switchTab('screen-1')" id="btn-desktop-screen-1" class="tab-btn-desktop py-3 px-4 font-semibold text-blue-600 border-b-2 border-blue-600 whitespace-nowrap">📊 الداشبورد والإحصائيات</button>
             <button onclick="switchTab('screen-stats')" id="btn-desktop-screen-stats" class="tab-btn-desktop py-3 px-4 font-semibold text-slate-500 hover:text-slate-700 whitespace-nowrap">📈 الإحصائيات البيانية</button>
             <button onclick="switchTab('screen-2')" id="btn-desktop-screen-2" class="tab-btn-desktop py-3 px-4 font-semibold text-slate-500 hover:text-slate-700 whitespace-nowrap">🔍 نتائج الأسبوع التفصيلية</button>
+            <button onclick="switchTab('screen-winners-church')" id="btn-desktop-screen-winners-church" class="tab-btn-desktop py-3 px-4 font-semibold text-slate-500 hover:text-slate-700 whitespace-nowrap">🏅 الفائزون حسب الكنائس</button>
             <button onclick="switchTab('screen-3')" id="btn-desktop-screen-3" class="tab-btn-desktop py-3 px-4 font-semibold text-slate-500 hover:text-slate-700 whitespace-nowrap">📅 التجميع الشهري (4 أسابيع)</button>
             <button onclick="switchTab('screen-4')" id="btn-desktop-screen-4" class="tab-btn-desktop py-3 px-4 font-semibold text-slate-500 hover:text-slate-700 whitespace-nowrap">📸 تصدير صورة الأبطال (3/4)</button>
         </div>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 py-6">
+    <main class="max-w-7xl mx-auto px-4 py-5">
 
         <!-- ================= الشاشة 1: الداشبورد والإحصائيات ================= -->
         <section id="screen-1" class="tab-content space-y-5">
             <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                 <div class="w-full lg:w-auto flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
-                    <!-- فلتر الأسبوع -->
                     <div>
                         <label class="block text-xs font-bold text-slate-500 mb-1">تصفية الداشبورد بالأسبوع:</label>
                         <select id="filter-s1-week" onchange="renderScreen1()" class="w-full sm:w-44 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-semibold outline-none focus:border-blue-500">
@@ -61,7 +68,6 @@
                         </select>
                     </div>
 
-                    <!-- فلتر الشهر متعدد الاختيار (الافتراضي: الشهر الحالي) -->
                     <div class="relative" id="s1-month-dropdown-wrapper">
                         <label class="block text-xs font-bold text-slate-500 mb-1">تصفية الداشبورد بالشهر:</label>
                         <button type="button" id="s1-month-btn" onclick="toggleMonthDropdown(event)" class="w-full sm:w-60 bg-slate-50 border border-slate-200 hover:border-blue-400 rounded-xl p-2.5 text-sm font-semibold text-right flex justify-between items-center gap-2 outline-none">
@@ -74,9 +80,7 @@
                                 <button type="button" onclick="selectCurrentMonthS1()" class="text-xs font-bold text-emerald-600 hover:underline">الشهر الحالي</button>
                                 <button type="button" onclick="clearMonthsS1()" class="text-xs font-semibold text-slate-400 hover:text-slate-600">مسح</button>
                             </div>
-                            <div id="s1-month-options" class="max-h-52 overflow-y-auto custom-scrollbar space-y-1">
-                                <!-- يتم تعبئة الشهور كخيارات متعددة -->
-                            </div>
+                            <div id="s1-month-options" class="max-h-52 overflow-y-auto custom-scrollbar space-y-1"></div>
                         </div>
                     </div>
                 </div>
@@ -127,89 +131,73 @@
             </div>
         </section>
 
-        <!-- ================= صفحة الإحصائيات البيانية الجديدة ================= -->
-        <section id="screen-stats" class="tab-content hidden space-y-5">
-            <!-- فلاتر صفحة الإحصائيات -->
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-4">
-                <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
-                    <h2 class="font-bold text-slate-800 text-sm md:text-base">🎛️ فلاتر التحليل البياني</h2>
-                    <button type="button" onclick="resetStatsFilters()" class="text-xs font-semibold text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-100 transition">
-                        إعادة ضبط الفلاتر
+        <!-- ================= صفحة الإحصائيات البيانية ================= -->
+        <section id="screen-stats" class="tab-content hidden space-y-3.5">
+            <div class="bg-white px-4 py-3 rounded-2xl shadow-sm border border-slate-100">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-2.5">
+                    <h2 class="font-bold text-slate-800 text-xs md:text-sm">🎛️ فلاتر الإحصائيات</h2>
+                    <button type="button" onclick="resetStatsFilters()" class="text-xs font-semibold text-blue-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-100 transition">
+                        إعادة ضبط الكل
                     </button>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <!-- فلتر الشهور (متعدد / الكل) -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
                     <div class="relative" id="stats-month-dropdown-wrapper">
-                        <label class="block text-xs font-semibold text-slate-500 mb-1">الشهور (الكل أو متعدد)</label>
-                        <button type="button" id="stats-month-btn" onclick="toggleStatsMonthDropdown(event)" class="w-full bg-slate-50 border border-slate-200 hover:border-blue-400 rounded-xl p-2.5 text-xs md:text-sm font-semibold text-right flex justify-between items-center gap-2 outline-none">
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">الشهور</label>
+                        <button type="button" id="stats-month-btn" onclick="toggleStatsMonthDropdown(event)" class="w-full bg-slate-50 border border-slate-200 hover:border-blue-400 rounded-xl px-3 py-2 text-xs font-semibold text-right flex justify-between items-center gap-2 outline-none">
                             <span id="stats-month-label" class="truncate">كل الشهور</span>
-                            <span class="text-slate-400 text-xs">▼</span>
+                            <span class="text-slate-400 text-[10px]">▼</span>
                         </button>
-                        <div id="stats-month-menu" class="hidden absolute right-0 mt-1.5 w-full min-w-[230px] bg-white border border-slate-200 rounded-2xl shadow-xl z-30 p-3 space-y-2">
+                        <div id="stats-month-menu" class="hidden absolute right-0 mt-1.5 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl z-30 p-3 space-y-2">
                             <div class="flex items-center justify-between border-b pb-2">
                                 <button type="button" onclick="selectAllMonthsStats()" class="text-xs font-bold text-blue-600 hover:underline">اختيار الكل</button>
                                 <button type="button" onclick="clearMonthsStats()" class="text-xs font-semibold text-slate-400 hover:text-slate-600">مسح</button>
                             </div>
-                            <div id="stats-month-options" class="max-h-48 overflow-y-auto custom-scrollbar space-y-1"></div>
+                            <div id="stats-month-options" class="max-h-44 overflow-y-auto custom-scrollbar space-y-1"></div>
                         </div>
                     </div>
 
-                    <!-- فلتر الأسابيع -->
                     <div>
-                        <label class="block text-xs font-semibold text-slate-500 mb-1">الأسبوع</label>
-                        <select id="filter-stats-week" onchange="renderAnalyticsCharts()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs md:text-sm outline-none focus:border-blue-500">
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">الأسبوع</label>
+                        <select id="filter-stats-week" onchange="renderAnalyticsCharts()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-blue-500">
                             <option value="">كل الأسابيع</option>
                         </select>
                     </div>
 
-                    <!-- فلتر الكنائس -->
                     <div>
-                        <label class="block text-xs font-semibold text-slate-500 mb-1">الكنيسة</label>
-                        <select id="filter-stats-church" onchange="renderAnalyticsCharts()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs md:text-sm outline-none focus:border-blue-500">
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">الكنيسة</label>
+                        <select id="filter-stats-church" onchange="renderAnalyticsCharts()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-blue-500">
                             <option value="">كل الكنائس</option>
                         </select>
                     </div>
 
-                    <!-- فلتر المراحل -->
                     <div>
-                        <label class="block text-xs font-semibold text-slate-500 mb-1">المرحلة / الفريق</label>
-                        <select id="filter-stats-team" onchange="renderAnalyticsCharts()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs md:text-sm outline-none focus:border-blue-500">
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">المرحلة / الفريق</label>
+                        <select id="filter-stats-team" onchange="renderAnalyticsCharts()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-blue-500">
                             <option value="">كل المراحل</option>
                         </select>
                     </div>
                 </div>
             </div>
 
-            <!-- الرسم البياني العمومي للتايم سيرياس حسب الأسابيع الشهرية -->
-            <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-slate-100">
-                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
-                    <div>
-                        <h3 class="font-bold text-slate-800 text-sm md:text-base">📉 التايم سيرياس العمومي للأعداد حسب الأسابيع الشهرية</h3>
-                        <p class="text-xs text-slate-500">تطور أعداد المشاركين والفائزين عبر الأسابيع الشهرية (أسبوع 1 إلى أسبوع 4)</p>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                    <h3 class="font-bold text-slate-800 text-xs md:text-sm mb-2">📉 تطور أعداد المشاركين والفائزين حسب الأسابيع الشهرية</h3>
+                    <div class="h-56 w-full">
+                        <canvas id="weeklyTimeSeriesChart"></canvas>
                     </div>
                 </div>
-                <div class="h-72 md:h-80 w-full">
-                    <canvas id="weeklyTimeSeriesChart"></canvas>
-                </div>
-            </div>
 
-            <!-- صف يضم الباي تشارت والبار تشارت الأفقي -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <!-- باي تشارت بنسبة المشاركين حسب المراحل -->
-                <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-slate-100">
-                    <h3 class="font-bold text-slate-800 text-sm md:text-base mb-1">🥧 نسبة المشاركين حسب المراحل</h3>
-                    <p class="text-xs text-slate-500 mb-4">توزيع نسب المشاركين على المراحل / الفرق المشاركة</p>
-                    <div class="h-72 md:h-80 w-full flex items-center justify-center">
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                    <h3 class="font-bold text-slate-800 text-xs md:text-sm mb-2">🥧 توزيع نسب المشاركين حسب المراحل</h3>
+                    <div class="h-56 w-full flex items-center justify-center">
                         <canvas id="teamsPieChart"></canvas>
                     </div>
                 </div>
 
-                <!-- بار تشارت بالعرض بعدد المشاركين في كل كنيسة -->
-                <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-slate-100">
-                    <h3 class="font-bold text-slate-800 text-sm md:text-base mb-1">📊 عدد المشاركين في كل كنيسة (أفقي)</h3>
-                    <p class="text-xs text-slate-500 mb-4">مقارنة أعداد المشاركين بين الكنائس بالعرض</p>
-                    <div class="h-80 md:h-96 w-full overflow-y-auto custom-scrollbar">
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                    <h3 class="font-bold text-slate-800 text-xs md:text-sm mb-2">📊 عدد المشاركين في كل كنيسة</h3>
+                    <div class="h-56 w-full">
                         <canvas id="churchesHorizontalBarChart"></canvas>
                     </div>
                 </div>
@@ -272,6 +260,34 @@
                         </tbody>
                     </table>
                 </div>
+            </div>
+        </section>
+
+        <!-- ================= صفحة الفائزين حسب الكنائس ================= -->
+        <section id="screen-winners-church" class="tab-content hidden space-y-5">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">الشهر</label>
+                    <select id="filter-wc-month" onchange="renderWinnersByChurch()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs md:text-sm outline-none focus:border-blue-500">
+                        <option value="">كل الشهور</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">الأسبوع</label>
+                    <select id="filter-wc-week" onchange="renderWinnersByChurch()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs md:text-sm outline-none focus:border-blue-500">
+                        <option value="">كل الأسابيع</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">المرحلة / الفريق</label>
+                    <select id="filter-wc-team" onchange="renderWinnersByChurch()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs md:text-sm outline-none focus:border-blue-500">
+                        <option value="">كل المراحل</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="winners-by-church-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- يتم تعبئة الفائزين مقسمين حسب الكنائس -->
             </div>
         </section>
 
@@ -346,43 +362,140 @@
             </div>
         </section>
 
+        <!-- ================= صفحة التحكم المخفية (محمية بكلمة مرور) ================= -->
+        <section id="screen-admin" class="tab-content hidden max-w-xl mx-auto">
+            <!-- شاشة إدخال كلمة المرور -->
+            <div id="admin-login-box" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                <div class="text-center space-y-1">
+                    <div class="text-3xl">🔒</div>
+                    <h2 class="font-extrabold text-slate-800 text-lg">الدخول إلى لوحة التحكم</h2>
+                    <p class="text-xs text-slate-500">أدخل كلمة المرور للوصول إلى إعدادات الفوز والدرجات</p>
+                </div>
+                <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">كلمة المرور</label>
+                        <input type="password" id="admin-password-input" required placeholder="••••••••" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500">
+                    </div>
+                    <p id="admin-login-error" class="hidden text-xs font-semibold text-red-600">كلمة المرور غير صحيحة.</p>
+                    <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-xl text-sm font-bold transition shadow">
+                        دخول
+                    </button>
+                </form>
+            </div>
+
+            <!-- لوحة تعديل الإعدادات بعد تسجيل الدخول -->
+            <div id="admin-panel-box" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+                <div class="flex justify-between items-center border-b pb-3">
+                    <div>
+                        <h2 class="font-extrabold text-slate-800 text-lg">⚙️ إعدادات قواعد الفوز</h2>
+                        <p class="text-xs text-slate-500">تعديل الحد الأقصى للفائزين والحد الأدنى لدرجة النجاح</p>
+                    </div>
+                    <button type="button" onclick="lockAdminPanel()" class="text-xs font-semibold text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg border border-red-100">
+                        قفل
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الحد الأقصى للفائزين (لكل مرحلة وأسبوع)</label>
+                        <input type="number" id="input-max-winners" min="1" step="1" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-bold outline-none focus:border-blue-500">
+                        <p class="text-[11px] text-slate-400 mt-1">الافتراضي: 20 فائزاً</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الحد الأدنى لدرجة النجاح</label>
+                        <input type="number" id="input-min-score" min="0" step="0.5" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-bold outline-none focus:border-blue-500">
+                        <p class="text-[11px] text-slate-400 mt-1">الافتراضي: أعلى من 15 (أي درجة أكبر من الحد الأدنى المحدد)</p>
+                    </div>
+                </div>
+
+                <div id="admin-save-message" class="hidden text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                    تم حفظ الإعدادات وتحديث جميع النتائج بنجاح.
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+                    <button type="button" onclick="saveAdminSettings()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl text-sm font-bold transition shadow">
+                        حفظ وتطبيق التعديلات
+                    </button>
+                    <button type="button" onclick="resetAdminSettingsToDefault()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold transition">
+                        استعادة الافتراضي (20 / 15)
+                    </button>
+                </div>
+            </div>
+        </section>
+
     </main>
 
     <!-- شريط التنقل السفلي للموبايل -->
     <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-50 flex justify-around py-2 px-1 shadow-lg">
         <button onclick="switchTab('screen-1')" id="btn-mobile-screen-1" class="tab-btn-mobile flex flex-col items-center gap-0.5 text-blue-600 font-bold text-[10px]">
-            <span class="text-lg">📊</span>
+            <span class="text-base">📊</span>
             <span>الداشبورد</span>
         </button>
         <button onclick="switchTab('screen-stats')" id="btn-mobile-screen-stats" class="tab-btn-mobile flex flex-col items-center gap-0.5 text-slate-400 font-medium text-[10px]">
-            <span class="text-lg">📈</span>
+            <span class="text-base">📈</span>
             <span>البيانية</span>
         </button>
         <button onclick="switchTab('screen-2')" id="btn-mobile-screen-2" class="tab-btn-mobile flex flex-col items-center gap-0.5 text-slate-400 font-medium text-[10px]">
-            <span class="text-lg">🔍</span>
+            <span class="text-base">🔍</span>
             <span>النتائج</span>
         </button>
+        <button onclick="switchTab('screen-winners-church')" id="btn-mobile-screen-winners-church" class="tab-btn-mobile flex flex-col items-center gap-0.5 text-slate-400 font-medium text-[10px]">
+            <span class="text-base">🏅</span>
+            <span>الكنائس</span>
+        </button>
         <button onclick="switchTab('screen-3')" id="btn-mobile-screen-3" class="tab-btn-mobile flex flex-col items-center gap-0.5 text-slate-400 font-medium text-[10px]">
-            <span class="text-lg">📅</span>
+            <span class="text-base">📅</span>
             <span>الشهري</span>
         </button>
         <button onclick="switchTab('screen-4')" id="btn-mobile-screen-4" class="tab-btn-mobile flex flex-col items-center gap-0.5 text-slate-400 font-medium text-[10px]">
-            <span class="text-lg">📸</span>
+            <span class="text-base">📸</span>
             <span>الأبطال</span>
         </button>
     </nav>
 
     <script>
         const API_URL = "https://script.google.com/macros/s/AKfycbzmdRsQQFgFYN2PygG_Nnp1ryO4gdIVs1T-wXo-i0fFZ5ClkT2lrfNeqwoxSP64izw/exec";
+        const ADMIN_PASSCODE = "125534"; // يمكنك تغيير كلمة المرور من هنا
+        const SETTINGS_STORAGE_KEY = "church_contest_rules_v1";
+
+        const DEFAULT_RULES = {
+            maxWinnersPerGroup: 20,
+            minPassingScore: 15
+        };
+
+        function loadRules() {
+            try {
+                const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+                if (!raw) return { ...DEFAULT_RULES };
+                const parsed = JSON.parse(raw);
+                return {
+                    maxWinnersPerGroup: Number(parsed.maxWinnersPerGroup) > 0 ? Number(parsed.maxWinnersPerGroup) : DEFAULT_RULES.maxWinnersPerGroup,
+                    minPassingScore: !isNaN(Number(parsed.minPassingScore)) ? Number(parsed.minPassingScore) : DEFAULT_RULES.minPassingScore
+                };
+            } catch {
+                return { ...DEFAULT_RULES };
+            }
+        }
+
+        let contestRules = loadRules();
+        let isAdminAuthenticated = false;
 
         let globalData = [];
         let currentSortMode = 'default';
         let selectedS1Months = new Set();
-        let selectedStatsMonths = new Set(); // فارغ يعني "كل الشهور" افتراضياً في صفحة الإحصائيات
+        let selectedStatsMonths = new Set();
 
         let churchesBarChartInstance = null;
         let teamsPieChartInstance = null;
         let weeklyTimeSeriesChartInstance = null;
+
+        function updateRulesBadgeUI() {
+            document.getElementById('badge-min-score').innerText = contestRules.minPassingScore;
+            document.getElementById('badge-max-winners').innerText = contestRules.maxWinnersPerGroup;
+            document.getElementById('input-max-winners').value = contestRules.maxWinnersPerGroup;
+            document.getElementById('input-min-score').value = contestRules.minPassingScore;
+        }
 
         function normalizeArabicText(str) {
             if (!str) return "";
@@ -479,13 +592,7 @@
 
                 globalData = filterValidRepeats(cleanedRows);
                 
-                calculateTopWinners();
-                populateDropdowns();
-                renderScreen1();
-                renderAnalyticsCharts();
-                applyScreen2Filters();
-                applyScreen3Filters();
-                renderScreen4();
+                recomputeAllViews();
                 
                 btn.innerHTML = '<span>تم التحديث</span> ✓';
                 setTimeout(() => btn.innerHTML = '<span>تحديث</span> 🔄', 2000);
@@ -496,6 +603,18 @@
             }
         }
 
+        function recomputeAllViews() {
+            updateRulesBadgeUI();
+            calculateTopWinners();
+            populateDropdowns();
+            renderScreen1();
+            renderAnalyticsCharts();
+            applyScreen2Filters();
+            renderWinnersByChurch();
+            applyScreen3Filters();
+            renderScreen4();
+        }
+
         function calculateTopWinners() {
             const groups = {};
             globalData.forEach(item => {
@@ -504,8 +623,11 @@
                 groups[key].push(item);
             });
 
+            const minScore = Number(contestRules.minPassingScore);
+            const maxWinners = Number(contestRules.maxWinnersPerGroup);
+
             Object.values(groups).forEach(group => {
-                const validEligibles = group.filter(x => Number(x.score) > 15);
+                const validEligibles = group.filter(x => Number(x.score) > minScore);
                 validEligibles.sort((a, b) => {
                     if (Number(b.score) !== Number(a.score)) {
                         return Number(b.score) - Number(a.score);
@@ -513,11 +635,11 @@
                     return a.id - b.id;
                 });
 
-                const top20Winners = validEligibles.slice(0, 20);
-                const winnerIds = new Set(top20Winners.map(x => x.id));
+                const topWinners = validEligibles.slice(0, maxWinners);
+                const winnerIds = new Set(topWinners.map(x => x.id));
                 
                 group.forEach(item => {
-                    item.isWinner = (Number(item.score) > 15 && winnerIds.has(item.id)) ? "فائز" : "غير فائز";
+                    item.isWinner = (Number(item.score) > minScore && winnerIds.has(item.id)) ? "فائز" : "غير فائز";
                 });
             });
         }
@@ -549,7 +671,10 @@
             fillSelect('filter-stats-church', churches);
             fillSelect('filter-stats-team', teams);
 
-            // ضبط فلتر الشهور متعدد الاختيار في الداشبورد (الافتراضي: الشهر الحالي)
+            fillSelect('filter-wc-month', months, 'شهر ');
+            fillSelect('filter-wc-week', weeks, 'أسبوع ');
+            fillSelect('filter-wc-team', teams);
+
             const defaultMonth = getCurrentMonthMatch(months);
             if (selectedS1Months.size === 0 && defaultMonth) {
                 selectedS1Months.add(defaultMonth);
@@ -562,7 +687,6 @@
             });
             updateS1MonthLabel(months);
 
-            // ضبط فلتر الشهور متعدد الاختيار في صفحة الإحصائيات (الافتراضي: الكل)
             selectedStatsMonths = new Set([...selectedStatsMonths].filter(m => months.includes(m)));
             renderMultiMonthOptions('stats-month-options', months, selectedStatsMonths, () => {
                 updateStatsMonthLabel(months);
@@ -570,7 +694,6 @@
             });
             updateStatsMonthLabel(months);
 
-            // الشاشة الثالثة (التجميع الشهري)
             const s3MonthSelect = document.getElementById('filter-s3-month');
             s3MonthSelect.innerHTML = `<option value="">كل الشهور</option>` + months.map(m => `<option value="${m}">${m}</option>`).join('');
             if (defaultMonth) {
@@ -771,7 +894,6 @@
 
             const fullFiltered = monthFiltered.filter(d => !selectedWeek || String(d.week) === String(selectedWeek));
 
-            // 1. بار تشارت بالعرض بعدد المشاركين في كل كنيسة
             const churchCounts = {};
             fullFiltered.forEach(d => {
                 const cName = d.church || "غير محدد";
@@ -798,17 +920,14 @@
                     indexAxis: 'y',
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false }
-                    },
+                    plugins: { legend: { display: false } },
                     scales: {
-                        x: { beginAtZero: true, ticks: { precision: 0 } },
-                        y: { ticks: { font: { size: 11 } } }
+                        x: { beginAtZero: true, ticks: { precision: 0, font: { size: 10 } } },
+                        y: { ticks: { font: { size: 10 } } }
                     }
                 }
             });
 
-            // 2. باي تشارت بنسبة المشاركين حسب المراحل
             const teamCounts = {};
             fullFiltered.forEach(d => {
                 const tName = d.team || "غير محدد";
@@ -834,7 +953,7 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 14 } },
+                        legend: { position: 'bottom', labels: { font: { size: 10 }, padding: 10, boxWidth: 12 } },
                         tooltip: {
                             callbacks: {
                                 label: function(ctx) {
@@ -849,7 +968,6 @@
                 }
             });
 
-            // 3. تايم سيرياس عمومي للأعداد حسب الأسابيع الشهرية (أسبوع 1 - 4 وأي أسابيع إضافية)
             const weekKeysSet = new Set(['1', '2', '3', '4']);
             monthFiltered.forEach(d => {
                 if (d.week) weekKeysSet.add(String(d.week));
@@ -867,24 +985,24 @@
                     labels: orderedWeeks.map(w => `أسبوع ${w}`),
                     datasets: [
                         {
-                            label: 'إجمالي المشاركين',
+                            label: 'المشاركون',
                             data: weeklyParticipants,
                             borderColor: '#2563eb',
                             backgroundColor: 'rgba(37, 99, 235, 0.12)',
                             fill: true,
                             tension: 0.35,
-                            pointRadius: 5,
-                            pointHoverRadius: 7
+                            pointRadius: 4,
+                            pointHoverRadius: 6
                         },
                         {
-                            label: 'إجمالي الفائزين',
+                            label: 'الفائزون',
                             data: weeklyWinners,
                             borderColor: '#059669',
                             backgroundColor: 'rgba(5, 150, 105, 0.1)',
                             fill: false,
                             tension: 0.35,
-                            pointRadius: 5,
-                            pointHoverRadius: 7
+                            pointRadius: 4,
+                            pointHoverRadius: 6
                         }
                     ]
                 },
@@ -892,13 +1010,65 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { position: 'top', labels: { font: { size: 12 } } }
+                        legend: { position: 'top', labels: { font: { size: 11 }, boxWidth: 12 } }
                     },
                     scales: {
-                        y: { beginAtZero: true, ticks: { precision: 0 } }
+                        x: { ticks: { font: { size: 10 } } },
+                        y: { beginAtZero: true, ticks: { precision: 0, font: { size: 10 } } }
                     }
                 }
             });
+        }
+
+        function renderWinnersByChurch() {
+            const month = document.getElementById('filter-wc-month').value;
+            const week = document.getElementById('filter-wc-week').value;
+            const team = document.getElementById('filter-wc-team').value;
+
+            const winnersRows = globalData.filter(d => {
+                return d.isWinner === "فائز" &&
+                       (!month || String(d.month) === String(month)) &&
+                       (!week || String(d.week) === String(week)) &&
+                       (!team || d.team === team);
+            });
+
+            const byChurch = {};
+            winnersRows.forEach(item => {
+                const churchLabel = item.church || "كنيسة غير محددة";
+                if (!byChurch[churchLabel]) {
+                    byChurch[churchLabel] = [];
+                }
+                byChurch[churchLabel].push(item);
+            });
+
+            const sortedChurches = Object.keys(byChurch).sort((a, b) => a.localeCompare(b, 'ar'));
+            const container = document.getElementById('winners-by-church-container');
+
+            container.innerHTML = sortedChurches.map(churchName => {
+                const list = byChurch[churchName].sort((a, b) => Number(b.score) - Number(a.score));
+                return `
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="px-4 py-3 bg-slate-50 border-b flex justify-between items-center gap-2">
+                            <h3 class="font-bold text-slate-800 text-sm md:text-base">⛪ ${churchName}</h3>
+                            <span class="bg-emerald-100 text-emerald-700 text-xs font-extrabold px-2.5 py-1 rounded-full">
+                                ${list.length} فائز
+                            </span>
+                        </div>
+                        <div class="divide-y divide-slate-100">
+                            ${list.map((w, idx) => `
+                                <div class="px-4 py-2.5 flex justify-between items-center text-xs md:text-sm hover:bg-slate-50">
+                                    <div>
+                                        <span class="text-slate-400 font-bold ml-1.5">${idx + 1}.</span>
+                                        <span class="font-bold text-slate-800">${w.cleanName}</span>
+                                        <span class="text-slate-400 text-xs mr-2">(${w.team} • أسبوع ${w.week})</span>
+                                    </div>
+                                    <span class="font-extrabold text-emerald-600">${w.score}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('') || `<div class="md:col-span-2 bg-white p-8 rounded-2xl border border-slate-100 text-center text-slate-400 text-sm">لا يوجد فائزون مطابقون للفلاتر المحددة</div>`;
         }
 
         function exportDashboardImage() {
@@ -1074,9 +1244,64 @@
             });
         }
 
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const input = document.getElementById('admin-password-input');
+            const errEl = document.getElementById('admin-login-error');
+            if (input.value === ADMIN_PASSCODE) {
+                isAdminAuthenticated = true;
+                errEl.classList.add('hidden');
+                input.value = "";
+                syncAdminViewState();
+            } else {
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        function lockAdminPanel() {
+            isAdminAuthenticated = false;
+            document.getElementById('admin-save-message').classList.add('hidden');
+            syncAdminViewState();
+        }
+
+        function syncAdminViewState() {
+            document.getElementById('admin-login-box').classList.toggle('hidden', isAdminAuthenticated);
+            document.getElementById('admin-panel-box').classList.toggle('hidden', !isAdminAuthenticated);
+            updateRulesBadgeUI();
+        }
+
+        function saveAdminSettings() {
+            const maxWinnersVal = Number(document.getElementById('input-max-winners').value);
+            const minScoreVal = Number(document.getElementById('input-min-score').value);
+
+            if (!maxWinnersVal || maxWinnersVal < 1 || isNaN(minScoreVal)) {
+                alert("يرجى إدخال أرقام صحيحة");
+                return;
+            }
+
+            contestRules = {
+                maxWinnersPerGroup: Math.floor(maxWinnersVal),
+                minPassingScore: minScoreVal
+            };
+
+            localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(contestRules));
+            recomputeAllViews();
+
+            const msgEl = document.getElementById('admin-save-message');
+            msgEl.classList.remove('hidden');
+        }
+
+        function resetAdminSettingsToDefault() {
+            contestRules = { ...DEFAULT_RULES };
+            localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(contestRules));
+            document.getElementById('admin-save-message').classList.add('hidden');
+            recomputeAllViews();
+        }
+
         function switchTab(tabId) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-            document.getElementById(tabId).classList.remove('hidden');
+            const targetSection = document.getElementById(tabId);
+            if (targetSection) targetSection.classList.remove('hidden');
 
             document.querySelectorAll('.tab-btn-desktop').forEach(btn => {
                 btn.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600');
@@ -1100,10 +1325,37 @@
 
             if (tabId === 'screen-stats') {
                 renderAnalyticsCharts();
+            } else if (tabId === 'screen-winners-church') {
+                renderWinnersByChurch();
+            } else if (tabId === 'screen-admin') {
+                syncAdminViewState();
             }
         }
 
-        fetchData();
+        // دعم فتح صفحة التحكم المخفية عبر #admin أو الضغط المطول على العنوان
+        window.addEventListener('hashchange', () => {
+            if (window.location.hash === '#admin') {
+                switchTab('screen-admin');
+            }
+        });
+
+        let pressTimer = null;
+        const brandTrigger = document.getElementById('brand-title-trigger');
+        brandTrigger.addEventListener('pointerdown', () => {
+            pressTimer = setTimeout(() => {
+                switchTab('screen-admin');
+            }, 1500);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(evt => {
+            brandTrigger.addEventListener(evt, () => clearTimeout(pressTimer));
+        });
+
+        updateRulesBadgeUI();
+        fetchData().then(() => {
+            if (window.location.hash === '#admin') {
+                switchTab('screen-admin');
+            }
+        });
     </script>
 </body>
 </html>
