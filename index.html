@@ -10,6 +10,8 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <!-- html2canvas لتصدير الداشبورد والجداول كصورة -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- html2pdf لتصدير PDF A4 رأسي بهوامش 1cm -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         body {
             -webkit-tap-highlight-color: transparent;
@@ -22,6 +24,10 @@
             background: #cbd5e1;
             border-radius: 4px;
         }
+        .pdf-a4-page {
+            padding: 10mm;
+            background: #ffffff;
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen pb-24 md:pb-8">
@@ -29,22 +35,25 @@
     <!-- الهيدر الرئيسي -->
     <header class="bg-white shadow-sm border-b sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center gap-2">
-            <h1 id="brand-title-trigger" class="text-lg md:text-2xl font-bold text-slate-900 flex items-center gap-2 truncate select-none cursor-pointer" title="اضغط مطولاً لفتح لوحة التحكم">
+            <h1 id="brand-title-trigger" class="text-lg md:text-2xl font-bold text-slate-900 flex items-center gap-2 truncate select-none cursor-pointer">
                 <span>🏆</span> <span class="truncate">مسابقة الكنيسة</span>
             </h1>
             <div class="flex items-center gap-2">
-                <span id="rules-badge" class="hidden sm:inline-flex items-center gap-1 bg-slate-100 text-slate-600 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200">
+                <span id="rules-badge" class="hidden lg:inline-flex items-center gap-1 bg-slate-100 text-slate-600 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200">
                     <span>الحد: <strong id="badge-min-score">15</strong></span>
                     <span>•</span>
                     <span>الأقصى: <strong id="badge-max-winners">20</strong></span>
                 </span>
-                <button id="refresh-btn" onclick="fetchData()" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white px-4 py-2 rounded-xl font-medium transition shadow flex items-center gap-1.5 text-xs md:text-sm whitespace-nowrap">
+                <button type="button" onclick="switchTab('screen-admin')" class="bg-slate-800 hover:bg-slate-900 active:scale-95 text-white px-3 py-2 rounded-xl font-medium transition shadow flex items-center gap-1.5 text-xs md:text-sm whitespace-nowrap">
+                    <span>🔐</span> <span>التحكم</span>
+                </button>
+                <button id="refresh-btn" type="button" onclick="fetchData()" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white px-4 py-2 rounded-xl font-medium transition shadow flex items-center gap-1.5 text-xs md:text-sm whitespace-nowrap">
                     <span>تحديث</span> 🔄
                 </button>
             </div>
         </div>
         
-        <!-- التبويب العلوي للديسك توب (بدون إظهار صفحة التحكم المخفية) -->
+        <!-- التبويب العلوي للديسك توب -->
         <div class="hidden md:flex max-w-7xl mx-auto px-4 gap-2 overflow-x-auto border-t">
             <button onclick="switchTab('screen-1')" id="btn-desktop-screen-1" class="tab-btn-desktop py-3 px-4 font-semibold text-blue-600 border-b-2 border-blue-600 whitespace-nowrap">📊 الداشبورد والإحصائيات</button>
             <button onclick="switchTab('screen-stats')" id="btn-desktop-screen-stats" class="tab-btn-desktop py-3 px-4 font-semibold text-slate-500 hover:text-slate-700 whitespace-nowrap">📈 الإحصائيات البيانية</button>
@@ -85,9 +94,17 @@
                     </div>
                 </div>
 
-                <button onclick="exportDashboardImage()" class="w-full lg:w-auto bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-4 py-2.5 rounded-xl text-xs md:text-sm font-semibold transition shadow flex items-center justify-center gap-2">
-                    <span>تصدير الداشبورد كصورة</span> 📸
-                </button>
+                <div class="w-full lg:w-auto flex flex-wrap gap-2">
+                    <button type="button" onclick="exportScreen1Excel()" class="flex-1 sm:flex-none bg-teal-600 hover:bg-teal-700 active:scale-95 text-white px-3.5 py-2.5 rounded-xl text-xs md:text-sm font-semibold transition shadow flex items-center justify-center gap-1.5">
+                        <span>تصدير Excel</span> 📊
+                    </button>
+                    <button type="button" onclick="exportElementAsPDF('dashboard-export-card', 'الداشبورد-والإحصائيات.pdf')" class="flex-1 sm:flex-none bg-rose-600 hover:bg-rose-700 active:scale-95 text-white px-3.5 py-2.5 rounded-xl text-xs md:text-sm font-semibold transition shadow flex items-center justify-center gap-1.5">
+                        <span>تصدير PDF A4</span> 📄
+                    </button>
+                    <button type="button" onclick="exportDashboardImage()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-3.5 py-2.5 rounded-xl text-xs md:text-sm font-semibold transition shadow flex items-center justify-center gap-1.5">
+                        <span>صورة</span> 📸
+                    </button>
+                </div>
             </div>
 
             <div id="dashboard-export-card" class="space-y-5 bg-slate-50 p-2 rounded-2xl">
@@ -136,9 +153,17 @@
             <div class="bg-white px-4 py-3 rounded-2xl shadow-sm border border-slate-100">
                 <div class="flex flex-wrap justify-between items-center gap-2 mb-2.5">
                     <h2 class="font-bold text-slate-800 text-xs md:text-sm">🎛️ فلاتر الإحصائيات</h2>
-                    <button type="button" onclick="resetStatsFilters()" class="text-xs font-semibold text-blue-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-100 transition">
-                        إعادة ضبط الكل
-                    </button>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="exportStatsExcel()" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-1 rounded-lg text-xs font-semibold transition">
+                            تصدير Excel 📊
+                        </button>
+                        <button type="button" onclick="exportElementAsPDF('stats-export-area', 'الإحصائيات-البيانية.pdf')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-lg text-xs font-semibold transition">
+                            تصدير PDF A4 📄
+                        </button>
+                        <button type="button" onclick="resetStatsFilters()" class="text-xs font-semibold text-blue-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-100 transition">
+                            إعادة ضبط الكل
+                        </button>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -180,7 +205,7 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+            <div id="stats-export-area" class="grid grid-cols-1 lg:grid-cols-3 gap-3.5 bg-slate-50 rounded-2xl">
                 <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
                     <h3 class="font-bold text-slate-800 text-xs md:text-sm mb-2">📉 تطور أعداد المشاركين والفائزين حسب الأسابيع الشهرية</h3>
                     <div class="h-56 w-full">
@@ -228,21 +253,32 @@
                     </div>
                 </div>
 
-                <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100 items-center">
-                    <span class="text-xs font-bold text-slate-500 ml-1">ترتيب حسب:</span>
-                    <button onclick="setSorting('score-desc')" id="sort-score-btn" class="bg-slate-100 hover:bg-blue-50 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition border border-slate-200">
-                        📉 الدرجة (تنازلي)
-                    </button>
-                    <button onclick="setSorting('church-asc')" id="sort-church-btn" class="bg-slate-100 hover:bg-blue-50 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition border border-slate-200">
-                        📈 الكنائس (تصاعدي)
-                    </button>
-                    <button onclick="setSorting('default')" id="sort-default-btn" class="bg-slate-100 hover:bg-blue-50 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition border border-slate-200">
-                        🔄 الأسبقية بالوقت
-                    </button>
+                <div class="flex flex-wrap justify-between gap-2 pt-2 border-t border-slate-100 items-center">
+                    <div class="flex flex-wrap gap-2 items-center">
+                        <span class="text-xs font-bold text-slate-500 ml-1">ترتيب حسب:</span>
+                        <button onclick="setSorting('score-desc')" id="sort-score-btn" class="bg-slate-100 hover:bg-blue-50 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition border border-slate-200">
+                            📉 الدرجة (تنازلي)
+                        </button>
+                        <button onclick="setSorting('church-asc')" id="sort-church-btn" class="bg-slate-100 hover:bg-blue-50 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition border border-slate-200">
+                            📈 الكنائس (تصاعدي)
+                        </button>
+                        <button onclick="setSorting('default')" id="sort-default-btn" class="bg-slate-100 hover:bg-blue-50 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition border border-slate-200">
+                            🔄 الأسبقية بالوقت
+                        </button>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button type="button" onclick="exportScreen2Excel()" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                            تصدير Excel 📊
+                        </button>
+                        <button type="button" onclick="exportElementAsPDF('screen-2-table-card', 'نتائج-الأسبوع-التفصيلية.pdf')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                            تصدير PDF A4 📄
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+            <div id="screen-2-table-card" class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                 <div class="overflow-x-auto custom-scrollbar">
                     <table class="w-full text-right border-collapse min-w-[650px]">
                         <thead>
@@ -270,9 +306,17 @@
                     <h2 class="font-bold text-slate-800 text-sm md:text-base">أبطال المسابقة مجمّعون حسب الكنائس (3 أو 4 أسابيع)</h2>
                     <p class="text-xs text-slate-500 mt-0.5">يظهر فقط الفائزون بـ 3 أو 4 أسابيع مقسمين حسب كل كنيسة</p>
                 </div>
-                <button onclick="exportWinnersByChurchImage()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-4 py-2 rounded-xl font-medium transition shadow flex items-center justify-center gap-1.5 text-xs md:text-sm whitespace-nowrap">
-                    <span>تصدير كصورة PNG</span> 📸
-                </button>
+                <div class="w-full sm:w-auto flex flex-wrap gap-2">
+                    <button type="button" onclick="exportWinnersChurchExcel()" class="flex-1 sm:flex-none bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-xl font-medium transition shadow text-xs md:text-sm">
+                        تصدير Excel 📊
+                    </button>
+                    <button type="button" onclick="exportElementAsPDF('winners-by-church-export-card', 'أبطال-الكنائس-3-4.pdf')" class="flex-1 sm:flex-none bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded-xl font-medium transition shadow text-xs md:text-sm">
+                        تصدير PDF A4 📄
+                    </button>
+                    <button type="button" onclick="exportWinnersByChurchImage()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-3.5 py-2 rounded-xl font-medium transition shadow text-xs md:text-sm">
+                        صورة 📸
+                    </button>
+                </div>
             </div>
 
             <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -297,37 +341,44 @@
                         <p class="text-xs text-slate-500 mt-1">الفائزون بـ 3 أو 4 أسابيع مجمّعون بالكنائس</p>
                     </div>
 
-                    <div id="winners-by-church-container" class="space-y-4">
-                        <!-- جداول الأبطال مجمعة بالكنائس -->
-                    </div>
+                    <div id="winners-by-church-container" class="space-y-4"></div>
                 </div>
             </div>
         </section>
 
         <!-- ================= الشاشة 3: التجميع الشهري ================= -->
         <section id="screen-3" class="tab-content hidden space-y-5">
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">الشهر</label>
-                    <select id="filter-s3-month" onchange="applyScreen3Filters()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs md:text-sm outline-none focus:border-blue-500">
-                        <!-- يتم تحديد الشهر الحالي افتراضياً -->
-                    </select>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">الشهر</label>
+                        <select id="filter-s3-month" onchange="applyScreen3Filters()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs md:text-sm outline-none focus:border-blue-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">الكنيسة</label>
+                        <select id="filter-s3-church" onchange="applyScreen3Filters()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs md:text-sm outline-none focus:border-blue-500">
+                            <option value="">كل الكنائس</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">المرحلة / الفريق</label>
+                        <select id="filter-s3-team" onchange="applyScreen3Filters()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs md:text-sm outline-none focus:border-blue-500">
+                            <option value="">كل الفرق</option>
+                        </select>
+                    </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">الكنيسة</label>
-                    <select id="filter-s3-church" onchange="applyScreen3Filters()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs md:text-sm outline-none focus:border-blue-500">
-                        <option value="">كل الكنائس</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">المرحلة / الفريق</label>
-                    <select id="filter-s3-team" onchange="applyScreen3Filters()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs md:text-sm outline-none focus:border-blue-500">
-                        <option value="">كل الفرق</option>
-                    </select>
+
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="exportScreen3Excel()" class="bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition">
+                        تصدير Excel 📊
+                    </button>
+                    <button type="button" onclick="exportElementAsPDF('screen-3-table-card', 'التجميع-الشهري.pdf')" class="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition">
+                        تصدير PDF A4 📄
+                    </button>
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+            <div id="screen-3-table-card" class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                 <div class="overflow-x-auto custom-scrollbar">
                     <table class="w-full text-right border-collapse text-xs md:text-sm min-w-[700px]">
                         <thead>
@@ -356,9 +407,20 @@
                     <h2 class="font-bold text-slate-800 text-sm md:text-base">جدول أبطال المسابقة الشهري</h2>
                     <p class="text-xs text-slate-500 mt-0.5">الطلاب الفائزون بـ 3 أسابيع أو أكثر من أصل 4</p>
                 </div>
-                <button onclick="exportWinnersImage()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-4 py-2 rounded-xl font-medium transition shadow flex items-center justify-center gap-1.5 text-xs md:text-sm whitespace-nowrap">
-                    <span>تصدير كصورة PNG</span> 📸
-                </button>
+                <div class="w-full sm:w-auto flex flex-wrap gap-2">
+                    <button type="button" onclick="exportWinnersByStageImages()" class="flex-1 sm:flex-none bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white px-3.5 py-2 rounded-xl font-medium transition shadow text-xs md:text-sm whitespace-nowrap">
+                        تصدير كل مرحلة كصورة مستقلة 🖼️
+                    </button>
+                    <button type="button" onclick="exportScreen4Excel()" class="flex-1 sm:flex-none bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-xl font-medium transition shadow text-xs md:text-sm whitespace-nowrap">
+                        Excel 📊
+                    </button>
+                    <button type="button" onclick="exportElementAsPDF('winners-export-card', 'أبطال-المسابقة-3-4.pdf')" class="flex-1 sm:flex-none bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded-xl font-medium transition shadow text-xs md:text-sm whitespace-nowrap">
+                        PDF A4 📄
+                    </button>
+                    <button type="button" onclick="exportWinnersImage()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-3.5 py-2 rounded-xl font-medium transition shadow text-xs md:text-sm whitespace-nowrap">
+                        صورة مجمعة 📸
+                    </button>
+                </div>
             </div>
 
             <div class="flex justify-center">
@@ -368,9 +430,7 @@
                         <p class="text-xs text-slate-500 mt-1">الفائزون بـ 3 أسابيع من أصل 4 أسابيع</p>
                     </div>
 
-                    <div id="export-tables-container" class="space-y-4">
-                        <!-- جداول الأبطال مرتبة تلقائياً -->
-                    </div>
+                    <div id="export-tables-container" class="space-y-4"></div>
                 </div>
             </div>
         </section>
@@ -467,7 +527,7 @@
 
     <script>
         const API_URL = "https://script.google.com/macros/s/AKfycbzmdRsQQFgFYN2PygG_Nnp1ryO4gdIVs1T-wXo-i0fFZ5ClkT2lrfNeqwoxSP64izw/exec";
-        const ADMIN_PASSCODE = "125534";
+        const ADMIN_PASSCODE = "125533";
         const SETTINGS_STORAGE_KEY = "church_contest_rules_v1";
 
         const DEFAULT_RULES = {
@@ -838,17 +898,20 @@
             select.value = currentVal;
         }
 
-        function renderScreen1() {
+        function getScreen1FilteredRows() {
             const selectedWeek = document.getElementById('filter-s1-week').value;
             const allMonths = [...new Set(globalData.map(d => d.month))].filter(Boolean);
             const hasExplicitMonthSelection = selectedS1Months.size > 0;
 
-            const filtered = globalData.filter(d => {
+            return globalData.filter(d => {
                 const weekMatch = !selectedWeek || String(d.week) === String(selectedWeek);
                 const monthMatch = !hasExplicitMonthSelection || selectedS1Months.size === allMonths.length || selectedS1Months.has(String(d.month));
                 return weekMatch && monthMatch;
             });
+        }
 
+        function renderScreen1() {
+            const filtered = getScreen1FilteredRows();
             const churchesMap = {};
             filtered.forEach(d => {
                 const churchKey = normalizeArabicText(d.church).toLowerCase();
@@ -887,6 +950,21 @@
                     <td class="p-3.5 text-center font-extrabold text-emerald-600">${c.winners}</td>
                 </tr>
             `).join('') || `<tr><td colspan="4" class="p-6 text-center text-slate-400">لا توجد بيانات لهذه الفترة</td></tr>`;
+        }
+
+        function getStatsFilteredRows() {
+            const allMonths = [...new Set(globalData.map(d => d.month))].filter(Boolean);
+            const selectedWeek = document.getElementById('filter-stats-week').value;
+            const selectedChurch = document.getElementById('filter-stats-church').value;
+            const selectedTeam = document.getElementById('filter-stats-team').value;
+
+            return globalData.filter(d => {
+                const monthMatch = selectedStatsMonths.size === 0 || selectedStatsMonths.size === allMonths.length || selectedStatsMonths.has(String(d.month));
+                const weekMatch = !selectedWeek || String(d.week) === String(selectedWeek);
+                const churchMatch = !selectedChurch || d.church === selectedChurch;
+                const teamMatch = !selectedTeam || d.team === selectedTeam;
+                return monthMatch && weekMatch && churchMatch && teamMatch;
+            });
         }
 
         function renderAnalyticsCharts() {
@@ -1030,24 +1108,15 @@
             });
         }
 
-        // عرض الفائزين بـ 3 أو 4 أسابيع مجمّعين بالكنائس بنفس أسلوب شاشة تصدير صورة الأبطال (3/4)
-        function renderWinnersByChurch() {
-            const selectedMonth = document.getElementById('filter-wc-month').value;
-            const selectedTeam = document.getElementById('filter-wc-team').value;
-
-            const filtered = globalData.filter(d => {
-                return (!selectedMonth || String(d.month) === String(selectedMonth)) &&
-                       (!selectedTeam || d.team === selectedTeam);
-            });
-
+        function getThreeOrFourWeekWinners(rows) {
             const usersMap = {};
-            filtered.forEach(d => {
+            rows.forEach(d => {
                 const scopeKey = `${d.month}__${getPersonChurchKey(d)}`;
                 if (!usersMap[scopeKey]) {
                     usersMap[scopeKey] = {
                         name: d.cleanName,
                         church: d.church || "كنيسة غير محددة",
-                        team: d.team,
+                        team: d.team || "مرحلة غير محددة",
                         weeks: {}
                     };
                 }
@@ -1057,15 +1126,26 @@
                 }
             });
 
-            const threeOrFourWeekWinners = Object.values(usersMap)
+            return Object.values(usersMap)
                 .map(u => {
                     const totalWins = Object.values(u.weeks).filter(w => w.isWinner === "فائز").length;
                     return { ...u, totalWins };
                 })
                 .filter(u => u.totalWins >= 3);
+        }
 
+        function renderWinnersByChurch() {
+            const selectedMonth = document.getElementById('filter-wc-month').value;
+            const selectedTeam = document.getElementById('filter-wc-team').value;
+
+            const filtered = globalData.filter(d => {
+                return (!selectedMonth || String(d.month) === String(selectedMonth)) &&
+                       (!selectedTeam || d.team === selectedTeam);
+            });
+
+            const winners = getThreeOrFourWeekWinners(filtered);
             const byChurch = {};
-            threeOrFourWeekWinners.forEach(w => {
+            winners.forEach(w => {
                 if (!byChurch[w.church]) byChurch[w.church] = [];
                 byChurch[w.church].push(w);
             });
@@ -1146,7 +1226,7 @@
             applyScreen2Filters();
         }
 
-        function applyScreen2Filters() {
+        function getScreen2FilteredRows() {
             const week = document.getElementById('filter-s2-week').value;
             const church = document.getElementById('filter-s2-church').value;
             const team = document.getElementById('filter-s2-team').value;
@@ -1164,7 +1244,11 @@
             } else {
                 filtered.sort((a, b) => a.id - b.id);
             }
+            return filtered;
+        }
 
+        function applyScreen2Filters() {
+            const filtered = getScreen2FilteredRows();
             const tbody = document.getElementById('detailed-table-body');
             tbody.innerHTML = filtered.map(d => {
                 const badgeClass = d.isWinner === "فائز" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500";
@@ -1182,7 +1266,7 @@
             }).join('') || `<tr><td colspan="6" class="p-6 text-center text-slate-400">لا توجد نتائج مطابقة</td></tr>`;
         }
 
-        function applyScreen3Filters() {
+        function getScreen3AggregatedRows() {
             const month = document.getElementById('filter-s3-month').value;
             const church = document.getElementById('filter-s3-church').value;
             const team = document.getElementById('filter-s3-team').value;
@@ -1206,8 +1290,11 @@
                 }
             });
 
-            const sortedUsers = Object.values(usersMap).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+            return Object.values(usersMap).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+        }
 
+        function applyScreen3Filters() {
+            const sortedUsers = getScreen3AggregatedRows();
             const tbody = document.getElementById('monthly-table-body');
             tbody.innerHTML = sortedUsers.map(u => {
                 const renderWeek = (wNum) => {
@@ -1232,25 +1319,7 @@
         }
 
         function renderScreen4() {
-            const usersMap = {};
-            globalData.forEach(d => {
-                const key = getPersonChurchKey(d);
-                if (!usersMap[key]) {
-                    usersMap[key] = { name: d.cleanName, church: d.church, team: d.team, weeks: {} };
-                }
-                const weekNum = String(d.week);
-                if (!usersMap[key].weeks[weekNum]) {
-                    usersMap[key].weeks[weekNum] = d;
-                }
-            });
-
-            const winners = Object.values(usersMap)
-                .map(u => {
-                    const totalWins = Object.values(u.weeks).filter(w => w.isWinner === "فائز").length;
-                    return { ...u, totalWins };
-                })
-                .filter(u => u.totalWins >= 3);
-
+            const winners = getThreeOrFourWeekWinners(globalData);
             const teamsMap = {};
             winners.forEach(w => {
                 if (!teamsMap[w.team]) teamsMap[w.team] = [];
@@ -1259,7 +1328,7 @@
 
             const container = document.getElementById('export-tables-container');
             container.innerHTML = Object.keys(teamsMap).map(teamName => `
-                <div class="border rounded-xl p-3 bg-slate-50">
+                <div class="stage-export-box border rounded-xl p-3 bg-slate-50" data-stage-name="${teamName}">
                     <h3 class="font-bold text-blue-800 text-sm md:text-base mb-2">مرحلة / فريق: ${teamName}</h3>
                     <table class="w-full text-right border-collapse text-xs md:text-sm bg-white rounded-lg overflow-hidden shadow-sm">
                         <thead>
@@ -1283,6 +1352,47 @@
             `).join('') || `<p class="text-center text-slate-400 py-6 text-xs md:text-sm">لا يوجد فائزون حققوا 3 أسابيع فوز حتى الآن.</p>`;
         }
 
+        // تصدير كل مرحلة على حدة كصورة مستقلة
+        async function exportWinnersByStageImages() {
+            const stageBoxes = document.querySelectorAll('#export-tables-container .stage-export-box');
+            if (!stageBoxes.length) {
+                alert("لا توجد مراحل بها فائزون (3 أو 4 أسابيع) للتصدير.");
+                return;
+            }
+
+            for (let i = 0; i < stageBoxes.length; i++) {
+                const box = stageBoxes[i];
+                const stageName = box.getAttribute('data-stage-name') || `مرحلة-${i + 1}`;
+                const wrapper = document.createElement('div');
+                wrapper.style.position = 'fixed';
+                wrapper.style.left = '-9999px';
+                wrapper.style.top = '0';
+                wrapper.style.background = '#ffffff';
+                wrapper.style.padding = '24px';
+                wrapper.style.width = '760px';
+                wrapper.style.direction = 'rtl';
+
+                wrapper.innerHTML = `
+                    <div style="text-align:center;border-bottom:1px solid #e2e8f0;padding-bottom:12px;margin-bottom:16px;">
+                        <h2 style="font-size:20px;font-weight:900;color:#1e3a8a;margin:0;">🏆 أبطال المسابقة — ${stageName} 🏆</h2>
+                        <p style="font-size:12px;color:#64748b;margin:4px 0 0;">الفائزون بـ 3 أو 4 أسابيع</p>
+                    </div>
+                `;
+                wrapper.appendChild(box.cloneNode(true));
+                document.body.appendChild(wrapper);
+
+                const canvas = await html2canvas(wrapper, { scale: 2, backgroundColor: '#ffffff' });
+                const safeFileName = stageName.replace(/[\\/:*?"<>|]/g, '-');
+                const link = document.createElement('a');
+                link.download = `أبطال-${safeFileName}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+                document.body.removeChild(wrapper);
+                await new Promise(resolve => setTimeout(resolve, 250));
+            }
+        }
+
         function exportWinnersImage() {
             const card = document.getElementById('winners-export-card');
             html2canvas(card, { scale: 2 }).then(canvas => {
@@ -1291,6 +1401,114 @@
                 link.href = canvas.toDataURL('image/png');
                 link.click();
             });
+        }
+
+        // تصدير Excel متوافق مع العربية
+        function downloadExcelCSV(headers, rows, filename) {
+            const escapeCell = (val) => {
+                const str = String(val ?? '').replace(/"/g, '""');
+                return `"${str}"`;
+            };
+            const csvLines = [
+                headers.map(escapeCell).join(','),
+                ...rows.map(r => r.map(escapeCell).join(','))
+            ];
+            const bom = '\uFEFF';
+            const blob = new Blob([bom + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename.endsWith('.csv') ? filename : `${filename}.csv`;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportScreen1Excel() {
+            const filtered = getScreen1FilteredRows();
+            const churchesMap = {};
+            filtered.forEach(d => {
+                const churchKey = normalizeArabicText(d.church).toLowerCase();
+                if (!churchesMap[churchKey]) {
+                    churchesMap[churchKey] = { name: d.church, teams: new Set(), participants: 0, winners: 0 };
+                }
+                churchesMap[churchKey].teams.add(normalizeArabicText(d.team).toLowerCase());
+                churchesMap[churchKey].participants++;
+                if (d.isWinner === "فائز") churchesMap[churchKey].winners++;
+            });
+            const rows = Object.values(churchesMap)
+                .sort((a, b) => a.name.localeCompare(b.name, 'ar'))
+                .map(c => [c.name, c.teams.size, c.participants, c.winners]);
+            downloadExcelCSV(['اسم الكنيسة', 'عدد المراحل المشاركة', 'إجمالي المشاركين', 'إجمالي الفائزين'], rows, 'الداشبورد-والإحصائيات.csv');
+        }
+
+        function exportStatsExcel() {
+            const rows = getStatsFilteredRows().map(d => [
+                d.month, d.week, d.cleanName, d.church, d.team, d.score, d.isWinner
+            ]);
+            downloadExcelCSV(['الشهر', 'الأسبوع', 'الاسم', 'الكنيسة', 'المرحلة', 'الدرجة', 'الحالة'], rows, 'الإحصائيات.csv');
+        }
+
+        function exportScreen2Excel() {
+            const rows = getScreen2FilteredRows().map(d => [
+                d.cleanName, d.church, d.team, `${d.date || ''} ${d.time || ''}`.trim(), d.score, d.isWinner
+            ]);
+            downloadExcelCSV(['الاسم النظيف', 'الكنيسة', 'المرحلة / الفريق', 'التاريخ والوقت', 'الدرجة', 'الحالة'], rows, 'نتائج-الأسبوع-التفصيلية.csv');
+        }
+
+        function exportWinnersChurchExcel() {
+            const selectedMonth = document.getElementById('filter-wc-month').value;
+            const selectedTeam = document.getElementById('filter-wc-team').value;
+            const filtered = globalData.filter(d =>
+                (!selectedMonth || String(d.month) === String(selectedMonth)) &&
+                (!selectedTeam || d.team === selectedTeam)
+            );
+            const winners = getThreeOrFourWeekWinners(filtered)
+                .sort((a, b) => a.church.localeCompare(b.church, 'ar') || b.totalWins - a.totalWins);
+            const rows = winners.map(w => [w.church, w.name, w.team, w.totalWins]);
+            downloadExcelCSV(['الكنيسة', 'الاسم النظيف', 'المرحلة / الفريق', 'مرات الفوز'], rows, 'أبطال-الكنائس-3-4.csv');
+        }
+
+        function exportScreen3Excel() {
+            const rows = getScreen3AggregatedRows().map(u => [
+                u.name,
+                u.church,
+                u.weeks['1'] ? u.weeks['1'].score : '-',
+                u.weeks['2'] ? u.weeks['2'].score : '-',
+                u.weeks['3'] ? u.weeks['3'].score : '-',
+                u.weeks['4'] ? u.weeks['4'].score : '-',
+                u.totalWins
+            ]);
+            downloadExcelCSV(['الاسم النظيف', 'الكنيسة', 'أسبوع 1', 'أسبوع 2', 'أسبوع 3', 'أسبوع 4', 'مرات الفوز'], rows, 'التجميع-الشهري.csv');
+        }
+
+        function exportScreen4Excel() {
+            const winners = getThreeOrFourWeekWinners(globalData)
+                .sort((a, b) => a.team.localeCompare(b.team, 'ar') || b.totalWins - a.totalWins);
+            const rows = winners.map(w => [w.team, w.name, w.church, w.totalWins]);
+            downloadExcelCSV(['المرحلة / الفريق', 'الاسم النظيف', 'الكنيسة', 'مرات الفوز'], rows, 'أبطال-المسابقة-3-4.csv');
+        }
+
+        // تصدير PDF ورقة A4 رأسي بهوامش 1cm في كل اتجاه
+        function exportElementAsPDF(elementId, filename) {
+            const sourceEl = document.getElementById(elementId);
+            if (!sourceEl) return;
+
+            const container = document.createElement('div');
+            container.className = 'pdf-a4-page';
+            container.style.width = '190mm';
+            container.style.direction = 'rtl';
+            container.appendChild(sourceEl.cloneNode(true));
+
+            const opt = {
+                margin: [10, 10, 10, 10], // 1cm = 10mm في كل اتجاه
+                filename: filename,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                pagebreak: { mode: ['css', 'legacy'] }
+            };
+
+            html2pdf().set(opt).from(container).save();
         }
 
         function handleAdminLogin(e) {
@@ -1381,29 +1599,8 @@
             }
         }
 
-        window.addEventListener('hashchange', () => {
-            if (window.location.hash === '#admin') {
-                switchTab('screen-admin');
-            }
-        });
-
-        let pressTimer = null;
-        const brandTrigger = document.getElementById('brand-title-trigger');
-        brandTrigger.addEventListener('pointerdown', () => {
-            pressTimer = setTimeout(() => {
-                switchTab('screen-admin');
-            }, 1500);
-        });
-        ['pointerup', 'pointerleave', 'pointercancel'].forEach(evt => {
-            brandTrigger.addEventListener(evt, () => clearTimeout(pressTimer));
-        });
-
         updateRulesBadgeUI();
-        fetchData().then(() => {
-            if (window.location.hash === '#admin') {
-                switchTab('screen-admin');
-            }
-        });
+        fetchData();
     </script>
 </body>
 </html>
